@@ -1,0 +1,12 @@
+# Gradle / IDE
+.gradle/
+build/
+.kotlin/
+.idea/
+*.iml
+out/
+.DS_Store
+
+# Advent of Code: don't publish your personal puzzle inputs
+inputs/*.txt
+!inputs/*_example*.txt

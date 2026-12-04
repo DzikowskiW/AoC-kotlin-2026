@@ -1,0 +1,777 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AoC Kotlin Toolkit</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: sticky header with search + three views (helpers, puzzle patterns, workflow). Helpers view = category rail + card list. */
+:root {
+  --bg: #f5f6f9;
+  --surface: #ffffff;
+  --sunken: #eceef4;
+  --fg: #1a1f2e;
+  --muted: #5b6275;
+  --line: #d9dce6;
+  --accent: #9a6a00;        /* star gold, darkened for contrast on light */
+  --accent-soft: #f6e9c8;
+  --link: #2f5bb7;
+  --code-bg: #f0f2f7;
+  --tok-kw: #8a3fb8;
+  --tok-str: #2f7d32;
+  --tok-num: #b0461b;
+  --tok-com: #7b8296;
+  --tok-fn: #2759b8;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1320; --surface: #171c2c; --sunken: #1d2336; --fg: #e3e6ef; --muted: #9aa2b8; --line: #2b3247;
+    --accent: #f2c14e; --accent-soft: #3a3120; --link: #8fb0ff; --code-bg: #121726;
+    --tok-kw: #d39bff; --tok-str: #8fd694; --tok-num: #ffab7a; --tok-com: #7c849a; --tok-fn: #8fb7ff;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1320; --surface: #171c2c; --sunken: #1d2336; --fg: #e3e6ef; --muted: #9aa2b8; --line: #2b3247;
+  --accent: #f2c14e; --accent-soft: #3a3120; --link: #8fb0ff; --code-bg: #121726;
+  --tok-kw: #d39bff; --tok-str: #8fd694; --tok-num: #ffab7a; --tok-com: #7c849a; --tok-fn: #8fb7ff;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.55; }
+a { color: var(--link); }
+code, pre, .mono { font-family: var(--font-mono); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+header.top {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
+  background: var(--surface); border-bottom: 1px solid var(--line);
+}
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.top .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding-block: 12px; }
+.brand { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.brand h1 { font-family: var(--font-display); font-size: 1.25rem; margin: 0; letter-spacing: -0.01em; }
+.brand .star { color: var(--accent); font-size: 1.1rem; }
+.brand small { color: var(--muted); font-family: var(--font-mono); font-size: 0.75rem; }
+nav.tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+nav.tabs a {
+  text-decoration: none; color: var(--muted); font-weight: 500; padding: 6px 12px; border-radius: 6px; font-size: 0.9rem;
+}
+nav.tabs a[aria-current="page"] { color: var(--fg); background: var(--sunken); }
+.search { flex: 1 1 220px; min-width: 0; display: flex; }
+.search input {
+  width: 100%; font: inherit; font-size: 0.9rem; padding: 8px 12px; border-radius: 8px;
+  border: 1px solid var(--line); background: var(--bg); color: var(--fg);
+}
+.search input::placeholder { color: var(--muted); }
+
+main.wrap { padding-block: 24px 64px; }
+.intro { max-width: 68ch; color: var(--muted); margin: 0 0 20px; }
+.intro strong { color: var(--fg); }
+
+/* Helpers view */
+.helpers-layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 28px; align-items: start; }
+.rail { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 76px); display: flex; flex-direction: column; gap: 2px; }
+.rail button {
+  font: inherit; font-size: 0.88rem; text-align: left; background: none; border: 0; color: var(--muted);
+  padding: 6px 10px; border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between; gap: 8px;
+}
+.rail button:hover { color: var(--fg); background: var(--sunken); }
+.rail button[aria-pressed="true"] { color: var(--fg); background: var(--accent-soft); font-weight: 600; }
+.rail .count { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rail .file { font-family: var(--font-mono); font-size: 0.7rem; color: var(--muted); display: block; font-weight: 400; }
+
+.group { margin-bottom: 36px; }
+.group > h2 { font-family: var(--font-display); font-size: 1.15rem; margin: 0 0 4px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.group > h2 code { font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.group > p { margin: 0 0 14px; color: var(--muted); max-width: 70ch; }
+.cards { display: flex; flex-direction: column; gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-width: 0; }
+.card h3 { margin: 0; font-family: var(--font-mono); font-size: 0.95rem; font-weight: 600; word-break: break-word; }
+.sig { font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); margin: 4px 0 8px; overflow-x: auto; white-space: pre; }
+.card p { margin: 0 0 10px; max-width: 75ch; }
+.tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.tag { font-size: 0.72rem; padding: 2px 8px; border-radius: 99px; background: var(--sunken); color: var(--muted); letter-spacing: 0.02em; }
+
+.code { position: relative; background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; }
+.code pre { margin: 0; padding: 12px 14px; overflow-x: auto; font-size: 0.82rem; line-height: 1.55; tab-size: 4; }
+.copy {
+  position: absolute; top: 6px; right: 6px; font: inherit; font-size: 0.72rem; padding: 3px 8px; border-radius: 5px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.copy:hover { color: var(--fg); }
+.k { color: var(--tok-kw); } .s { color: var(--tok-str); } .n { color: var(--tok-num); } .c { color: var(--tok-com); font-style: italic; } .f { color: var(--tok-fn); }
+
+.empty { color: var(--muted); padding: 24px 0; }
+
+/* Patterns view */
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 18px; }
+.chip {
+  font: inherit; font-size: 0.82rem; padding: 5px 12px; border-radius: 99px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.chip[aria-pressed="true"] { background: var(--accent-soft); color: var(--fg); border-color: var(--accent); }
+.patterns { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr)); gap: 14px; }
+.pattern { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.pattern h3 { margin: 0; font-family: var(--font-display); font-size: 1.05rem; }
+.signal { font-size: 0.9rem; }
+.label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; display: block; margin-bottom: 2px; }
+.use { display: flex; gap: 6px; flex-wrap: wrap; }
+.use code { font-size: 0.78rem; background: var(--accent-soft); padding: 2px 7px; border-radius: 5px; }
+.seen { font-size: 0.82rem; color: var(--muted); }
+.seen b { color: var(--fg); font-weight: 600; font-variant-numeric: tabular-nums; }
+details.more summary { cursor: pointer; font-size: 0.85rem; color: var(--link); }
+details.more[open] summary { margin-bottom: 8px; }
+
+/* Workflow view */
+.steps { display: flex; flex-direction: column; gap: 14px; max-width: 820px; }
+.step { display: grid; grid-template-columns: 2.2rem minmax(0, 1fr); gap: 12px; }
+.step .num { font-family: var(--font-display); font-size: 1.3rem; color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+.step h3 { margin: 2px 0 6px; font-family: var(--font-display); font-size: 1.05rem; }
+.step p { margin: 0 0 8px; }
+.tips { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px; margin-top: 32px; }
+.tip { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-width: 0; }
+.tip h3 { margin: 0 0 6px; font-size: 0.98rem; font-family: var(--font-display); }
+.tip p { margin: 0 0 8px; font-size: 0.9rem; }
+h2.section { font-family: var(--font-display); font-size: 1.2rem; margin: 36px 0 12px; }
+table.cmd { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table.cmd th, table.cmd td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.cmd tr:last-child td { border-bottom: 0; }
+table.cmd th { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+table.cmd td code { white-space: nowrap; font-size: 0.8rem; }
+
+@media (max-width: 760px) {
+  .helpers-layout { grid-template-columns: minmax(0, 1fr); }
+  .rail { position: static; flex-direction: row; flex-wrap: wrap; gap: 6px; }
+  .rail button { border: 1px solid var(--line); border-radius: 99px; padding: 4px 10px; }
+  .rail .file { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .card, .pattern { transition: border-color .15s; }
+  .card:hover, .pattern:hover { border-color: var(--muted); }
+}
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><span class="star" aria-hidden="true">★</span><h1>AoC Kotlin Toolkit</h1><small>aoc.lib · 2026</small></div>
+    <nav class="tabs" aria-label="Sections">
+      <a href="#helpers" data-view="helpers">Helpers</a>
+      <a href="#patterns" data-view="patterns">Puzzle patterns</a>
+      <a href="#workflow" data-view="workflow">Workflow &amp; tips</a>
+    </nav>
+    <label class="search"><span hidden>Search</span><input id="q" type="search" placeholder="Search helpers and patterns: grid, dijkstra, cycle, ranges…" autocomplete="off"></label>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="view-helpers" data-view-panel="helpers">
+    <p class="intro">Everything in <strong>src/main/kotlin/aoc/lib</strong>, plus the <strong>Input</strong> and <strong>Day</strong> classes. The day template already imports <code>aoc.*</code> and <code>aoc.lib.*</code>, so all of this is in scope in every <code>DayNN.kt</code>.</p>
+    <div class="helpers-layout">
+      <div class="rail" id="rail" role="group" aria-label="Filter by file"></div>
+      <div id="groups"></div>
+    </div>
+  </section>
+
+  <section id="view-patterns" data-view-panel="patterns" hidden>
+    <p class="intro">Advent of Code reuses a small set of puzzle shapes every year. Each card names the <strong>signal</strong> to look for in the puzzle text, the helpers to reach for, and past puzzles where the pattern decided the answer.</p>
+    <div class="chips" id="pchips" role="group" aria-label="Filter patterns"></div>
+    <div class="patterns" id="patterns"></div>
+  </section>
+
+  <section id="view-workflow" data-view-panel="workflow" hidden>
+    <p class="intro">A daily routine that keeps you fast: scaffold, check against the example, then run the real input.</p>
+    <div class="steps" id="steps"></div>
+    <h2 class="section">Command reference</h2>
+    <div class="tablewrap"><table class="cmd" id="cmds"></table></div>
+    <h2 class="section">Tips from past years</h2>
+    <div class="tips" id="tips"></div>
+  </section>
+</main>
+
+<script>
+/* ---------------- data ---------------- */
+const GROUPS = [
+ { id: "core", title: "Input & Day", file: "aoc/Input.kt · aoc/Day.kt",
+   blurb: "What every solution receives and how it runs.",
+   items: [
+   { name: "Input", sig: "class Input(text)  .text .lines .blocks .ints .longs .intLines .longLines .grid",
+     desc: "Your puzzle input with lazy views. Trailing newline is stripped, leading whitespace is kept.",
+     code: `override fun part1(input: Input): Any? {
+    val nums = input.ints          // every integer in the file
+    val rows = input.intLines      // [[3, 4], [4, 3], ...]
+    val (rules, updates) = input.blocks   // split on blank lines
+    val grid = input.grid          // Grid<Char>
+    return nums.sum()
+}`, tags: ["parsing"] },
+   { name: "Day.run", sig: "fun run(example: Boolean = false, part: Int? = null)",
+     desc: "Runs part 1 and/or part 2 on the real or example input and prints answers with timings. A part that still calls TODO() prints “not implemented yet”.",
+     code: `fun main() = Day05.run(example = true, part = null)  // template default
+// Day05.run(part = 2)      real input, part 2 only
+// Day05.run()              real input, both parts`, tags: ["running"] },
+   { name: "Input.example / Input.real", sig: "Input.example(day, n = 1)   Input.real(day)",
+     desc: "Load inputs/dayNN_example.txt (or _example2.txt for n = 2) and inputs/dayNN.txt. Use them when a puzzle has a second example that run(example = true) doesn't cover.",
+     code: `fun main() {
+    Day05.run(example = true, part = null)
+    println(Day05.part2(Input.example(5, 2)))   // second example
+}`, tags: ["running"] },
+   { name: "input(\"\"\"...\"\"\")", sig: "fun input(text: String): Input",
+     desc: "Inline input with the indent trimmed. Handy for trying a tiny edge case without touching the input files.",
+     code: `fun main() {
+    println(Day05.part1(input("""
+        1 2
+    """)))
+}`, tags: ["running"] },
+ ]},
+ { id: "parsing", title: "Parsing", file: "lib/Parsing.kt",
+   blurb: "Most AoC parsing is “grab the numbers”. Reach for these before writing a regex.",
+   items: [
+   { name: "ints / longs", sig: "fun String.ints(): List<Int>   fun String.longs(): List<Long>",
+     desc: "Every integer in a string, negatives included. Ignores all other characters.",
+     code: `"p=0,4 v=3,-3".ints()          // [0, 4, 3, -3]
+"Button A: X+94, Y+34".longs() // [94, 34]
+val (x, y, dx, dy) = line.ints()`, tags: ["numbers"] },
+   { name: "uints / ulongs", sig: "fun String.uints(): List<Int>",
+     desc: "Same but '-' is a separator, never a sign. Use it for ranges like 3-7 or 11-22.",
+     code: `"11-22,95-115".ulongs()   // [11, 22, 95, 115]
+"2-4,6-8".uints().chunked(2)  // [[2, 4], [6, 8]]`, tags: ["numbers", "ranges"] },
+   { name: "digits / words", sig: "fun String.digits(): List<Int>   fun String.words(): List<String>",
+     desc: "Single digits of a string; whitespace-separated tokens with empties dropped.",
+     code: `"987654321111111".digits()   // [9, 8, 7, ...]
+"  move  1 from 2 ".words()   // [move, 1, from, 2]`, tags: ["numbers"] },
+   { name: "blocks / splitOnBlank", sig: "fun String.blocks(): List<List<String>>",
+     desc: "Groups of lines separated by blank lines. Typical for “rules, then queries” inputs. Input.blocks does this for you.",
+     code: `val (ranges, ids) = input.blocks
+val fresh = ranges.map { it.toLongRange() }
+val queries = ids.map { it.toLong() }`, tags: ["structure"] },
+   { name: "match", sig: "fun String.match(regex: String): List<String>",
+     desc: "Destructure a full-line regex match into its groups. Throws with a readable message if the line doesn't match.",
+     code: `val (name, flow, targets) =
+    line.match("""Valve (\\w+) has flow rate=(\\d+); tunnels? leads? to valves? (.*)""")
+val next = targets.split(", ")`, tags: ["regex"] },
+   { name: "splitPair", sig: "fun String.splitPair(delimiter: String): Pair<String, String>",
+     desc: "Split once on the first delimiter. Good for “key: values” lines.",
+     code: `val (key, rest) = "190: 10 19".splitPair(": ")
+val target = key.toLong(); val nums = rest.longs()`, tags: ["structure"] },
+   { name: "columns", sig: "fun List<String>.columns(): List<String>",
+     desc: "Reads text column by column (short lines are padded with spaces). For column-aligned inputs and vertical stacks.",
+     code: `val cols = input.lines.columns()
+// "123\\n 45" -> ["1 ", "24", "35"]`, tags: ["structure"] },
+   { name: "toBinary", sig: "fun String.toBinary(one: Char = '1'): Long",
+     desc: "Interpret a string as bits, with any character as the 1 bit.",
+     code: `"#..#".toBinary('#')   // 9
+"FBFBBFF".map { if (it == 'B') '1' else '0' }.joinToString("").toBinary()`, tags: ["numbers"] },
+ ]},
+ { id: "points", title: "Points & directions", file: "lib/Point.kt · lib/Direction.kt",
+   blurb: "Coordinates are (x, y) with y growing downwards, matching row order in the input. So UP is (0, -1).",
+   items: [
+   { name: "Point", sig: "data class Point(x: Int, y: Int)  + - * , neighbors4(), neighbors8(), manhattan(), rotateRight()",
+     desc: "Integer 2D point with operators. Add a Direction directly. Sorts in reading order (row, then column).",
+     code: `val p = Point(3, 4)
+p + Direction.UP              // (3,3)
+p.move(Direction.RIGHT, 5)     // (8,4)
+p.manhattan(Point.ORIGIN)      // 7
+p.neighbors4()                 // up, right, down, left
+3 by 4                         // Point(3, 4)`, tags: ["geometry"] },
+   { name: "Direction", sig: "enum Direction { UP, RIGHT, DOWN, LEFT }  .turnRight .turnLeft .opposite .delta",
+     desc: "Clockwise order. Parses ^>v<, UDLR and NESW. Use it as part of BFS/Dijkstra state when turning costs something.",
+     code: `var dir = Direction.of('^')
+var pos = grid.find('^')
+while (pos in grid) {
+    val next = pos + dir
+    if (grid.getOrNull(next) == '#') dir = dir.turnRight else pos = next
+}`, tags: ["geometry", "simulation"] },
+   { name: "Direction8", sig: "enum Direction8 { UP, UP_RIGHT, ... UP_LEFT }",
+     desc: "Eight directions for word searches and “count neighbours” cellular automata.",
+     code: `val hits = grid.findAll('X').sumOf { start ->
+    Direction8.entries.count { d ->
+        "MAS".withIndex().all { (i, c) -> grid.getOrNull(start + d.delta * (i + 1)) == c }
+    }
+}`, tags: ["geometry"] },
+   { name: "Point3 / LongPoint", sig: "data class Point3(x, y, z)  neighbors6(), neighbors26(), distSq()",
+     desc: "3D points for cubes, falling bricks and junction boxes. distSq avoids floating point when ranking distances. LongPoint is the 2D Long version.",
+     code: `val boxes = input.lines.map(Point3::parse)
+val closest = boxes.pairs().sortedBy { (a, b) -> a.distSq(b) }.take(1000).toList()`, tags: ["geometry"] },
+   { name: "bounds / render", sig: "fun Iterable<Point>.bounds()   fun Collection<Point>.render(on = '#', off = '.')",
+     desc: "Bounding box, and an ASCII picture of a point set. Use render for “what letters does it spell” and “find the picture” puzzles.",
+     code: `val robots = positionsAfter(step)
+println(robots.render())   // look for the Christmas tree`, tags: ["geometry", "debug"] },
+ ]},
+ { id: "grid", title: "Grid", file: "lib/Grid.kt",
+   blurb: "A rectangular Grid<T> addressed by Point. input.grid gives you a Grid<Char>.",
+   items: [
+   { name: "get / getOrNull / contains", sig: "grid[p]  grid[x, y]  grid.getOrNull(p)  p in grid  grid[p] = v",
+     desc: "getOrNull returns null outside the grid, which removes most bounds checks.",
+     code: `val start = grid.find('S')
+if (grid.getOrNull(start + Direction.DOWN) == '.') { ... }
+grid[start] = '.'`, tags: ["access"] },
+   { name: "find / findAll / count", sig: "fun find(value): Point   fun findAll(value): List<Point>   fun count(pred)",
+     desc: "Locate start/end markers, antennas, rolls of paper, anything.",
+     code: `val (start, end) = grid.find('S') to grid.find('E')
+val antennas = grid.entries().filter { it.second != '.' }.groupBy({ it.second }, { it.first })`, tags: ["access"] },
+   { name: "neighbors4 / neighbors8", sig: "fun neighbors4(p): List<Point>  (in bounds only)",
+     desc: "In-bounds neighbours. Combine with count for cellular-automaton steps.",
+     code: `val accessible = grid.findAll('@').count { p ->
+    grid.neighbors8(p).count { grid[it] == '@' } < 4
+}`, tags: ["access"] },
+   { name: "ray", sig: "fun ray(start: Point, d: Direction): Sequence<Point>",
+     desc: "Points from start (exclusive) in one direction until the edge. Line-of-sight and sliding-rock puzzles.",
+     code: `val visible = Direction.entries.any { d ->
+    grid.ray(tree, d).all { grid[it] < grid[tree] }
+}`, tags: ["access"] },
+   { name: "rotate / flip / transpose", sig: "rotateRight() rotateLeft() flipHorizontal() flipVertical() transpose()",
+     desc: "Write the “tilt north” logic once, then rotate the grid to tilt in the other directions.",
+     code: `var g = grid
+repeat(4) { g = tiltNorth(g).rotateRight() }  // one spin cycle`, tags: ["transform"] },
+   { name: "map / copy / render", sig: "map {}  mapIndexed {}  copy()  render()",
+     desc: "Convert cell types, clone before mutating, print for debugging. toDigitGrid() parses height maps.",
+     code: `val heights = input.lines.toDigitGrid()   // Grid<Int>
+val trailheads = heights.findAll(0)
+println(grid.render())`, tags: ["transform", "debug"] },
+ ]},
+ { id: "graph", title: "Graph search", file: "lib/Graph.kt",
+   blurb: "Every search takes a neighbors function instead of a graph object, so it works on grids, state spaces and adjacency maps alike.",
+   items: [
+   { name: "bfs", sig: "fun <T> bfs(start: T, neighbors: (T) -> Iterable<T>): Map<T, Int>",
+     desc: "Distance to every reachable node with unit step cost. Also takes a list of starts (multi-source BFS).",
+     code: `val open = grid.walkable { _, to -> grid[to] != '#' }
+val dist = bfs(grid.find('S'), open)
+dist[grid.find('E')]`, tags: ["shortest path"] },
+   { name: "bfsPath", sig: "fun <T> bfsPath(start, isGoal, neighbors): List<T>?",
+     desc: "The actual shortest path (start and goal included), or null if unreachable.",
+     code: `val path = bfsPath(start, { it == end }, open) ?: error("blocked")
+val steps = path.size - 1`, tags: ["shortest path"] },
+   { name: "dijkstra", sig: "fun <T> dijkstra(start: T, isGoal = { false }, neighbors: (T) -> Iterable<Pair<T, Long>>): SearchResult<T>",
+     desc: "Weighted shortest paths. Put everything that affects the cost (position, direction, steps in a row) into the state T. The result also knows every node on any shortest path. Use dijkstraInt for Int costs.",
+     code: `data class S(val p: Point, val d: Direction)
+val r = dijkstra(S(start, Direction.RIGHT), { it.p == end }) { (p, d) ->
+    buildList {
+        if (grid[p + d] != '#') add(S(p + d, d) to 1L)
+        add(S(p, d.turnLeft) to 1000L); add(S(p, d.turnRight) to 1000L)
+    }
+}
+r.endDistance                                  // part 1
+r.nodesOnAllShortestPaths().map { it.p }.toSet().size   // part 2`, tags: ["shortest path"] },
+   { name: "aStar", sig: "fun <T> aStar(start, isGoal, heuristic: (T) -> Long, neighbors): Pair<Long, List<T>>?",
+     desc: "Dijkstra with a heuristic. Use manhattan distance on grids. Rarely needed for speed in AoC, but nice on big open maps.",
+     code: `val (cost, path) = aStar(start, { it == end }, { it.manhattan(end).toLong() }) { p ->
+    grid.neighbors4(p).filter { grid[it] != '#' }.map { it to 1L }
+}!!`, tags: ["shortest path"] },
+   { name: "reachable / connectedComponents", sig: "fun <T> reachable(start, neighbors): Set<T>   fun connectedComponents(nodes, neighbors)",
+     desc: "Flood fill and region splitting. Regions of equal letters, islands, groups of connected computers.",
+     code: `val regions = connectedComponents(grid.points) { p ->
+    grid.neighbors4(p).filter { grid[it] == grid[p] }
+}
+regions.sumOf { r -> r.size * perimeter(r) }`, tags: ["regions"] },
+   { name: "countPaths", sig: "fun <T> countPaths(start: T, goal: T, neighbors): Long",
+     desc: "Number of distinct paths in a DAG, memoized. Answers that are “how many ways” on acyclic graphs.",
+     code: `val edges = input.lines.associate { l -> l.splitPair(": ").let { (a, b) -> a to b.words() } }
+countPaths("you", "out") { edges[it].orEmpty() }`, tags: ["counting"] },
+   { name: "topologicalSort", sig: "fun <T> topologicalSort(edges: Map<T, Iterable<T>>): List<T>",
+     desc: "Order nodes so every edge points forward. Throws on cycles. Ordering-rules puzzles and dependency graphs.",
+     code: `val order = topologicalSort(mapOf("a" to listOf("b", "c"), "b" to listOf("d")))
+// [a, b, c, d]`, tags: ["ordering"] },
+   { name: "walkable", sig: "fun <T> Grid<T>.walkable(canEnter: (from: Point, to: Point) -> Boolean)",
+     desc: "Builds a neighbors function for grid moves. The from/to pair lets you express climbing rules.",
+     code: `val climb = heights.walkable { from, to -> heights[to] - heights[from] == 1 }
+trailheads.sumOf { t -> reachable(t, climb).count { heights[it] == 9 } }`, tags: ["shortest path"] },
+ ]},
+ { id: "math", title: "Math", file: "lib/MathUtils.kt",
+   blurb: "Overflow is the classic AoC bug. These all work on Long.",
+   items: [
+   { name: "gcd / lcm", sig: "gcd(a, b)  lcm(a, b)  Iterable<Long>.lcm()",
+     desc: "When several independent loops must line up, the answer is the lcm of their cycle lengths.",
+     code: `val cycleLengths = starts.map { s -> stepsUntil(s) { it.endsWith('Z') }.toLong() }
+cycleLengths.lcm()`, tags: ["number theory"] },
+   { name: "pmod", sig: "infix fun Long.pmod(m: Long): Long",
+     desc: "Always non-negative modulo. Use it for wrap-around positions (dials, teleporting robots). Kotlin's % can return negatives.",
+     code: `var dial = 50
+for (turn in input.lines) dial = (dial + turn.ints().first() * if (turn[0] == 'L') -1 else 1) pmod 100`, tags: ["number theory"] },
+   { name: "crt", sig: "fun crt(congruences: List<Pair<Long, Long>>): Pair<Long, Long>?",
+     desc: "Chinese remainder theorem for (remainder, modulus) pairs; moduli need not be coprime. Returns (x, combined modulus).",
+     code: `// bus i departs every m minutes and must leave at t + offset
+val (t, _) = crt(buses.map { (offset, m) -> (-offset pmod m) to m })!!`, tags: ["number theory"] },
+   { name: "powMod / modInverse / extendedGcd", sig: "powMod(base, exp, m)  modInverse(a, m)  extendedGcd(a, b)",
+     desc: "Modular arithmetic for shuffle-a-huge-deck style puzzles.",
+     code: `powMod(3, 1_000_000_006, 1_000_000_007)   // 1
+modInverse(3, 11)                          // 4`, tags: ["number theory"] },
+   { name: "shoelaceArea / latticePointsInside", sig: "fun latticePointsInside(vertices: List<Point>, includeBoundary = true): Long",
+     desc: "Area of a polygon given its corners, and the number of grid cells inside it (Pick's theorem). Dig plans and pipe loops.",
+     code: `var p = Point.ORIGIN
+val corners = input.lines.map { l -> p = p.move(Direction.of(l[0]), l.ints().first()); p }
+latticePointsInside(corners)   // cells dug, border included`, tags: ["geometry"] },
+   { name: "solveLinear2", sig: "fun solveLinear2(a1, b1, c1, a2, b2, c2): Pair<Long, Long>?",
+     desc: "Integer solution of a 2×2 linear system, or null. Claw-machine style puzzles where part 2 adds 10 trillion.",
+     code: `val n = block.joinToString(" ").longs()   // ax ay bx by px py
+solveLinear2(n[0], n[2], n[4], n[1], n[3], n[5])?.let { (a, b) -> 3 * a + b } ?: 0`, tags: ["algebra"] },
+   { name: "binarySearchFirst", sig: "fun binarySearchFirst(lo: Long, hi: Long, pred: (Long) -> Boolean): Long",
+     desc: "First value where a monotone predicate turns true. “After how many falling bytes is the exit blocked?”",
+     code: `val firstBlocked = binarySearchFirst(0, bytes.lastIndex.toLong()) { n ->
+    bfs(start, openAfter(n.toInt()))[end] == null
+}`, tags: ["search"] },
+   { name: "concat / digitCount / pow / isqrt", sig: "Long.concat(other)  Long.digitCount()  Long.pow(n)  isqrt(n)",
+     desc: "Number tricks: join digits, split numbers in half, exact integer powers that throw on overflow.",
+     code: `12L concat 345L                // 12345
+val n = 253000L; val half = 10L.pow(n.digitCount() / 2)
+n / half to n % half           // (253, 0)`, tags: ["numbers"] },
+ ]},
+ { id: "collections", title: "Collections & combinatorics", file: "lib/Collections.kt",
+   blurb: "Sequences are lazy, so pairs() and combinations() don't build huge lists.",
+   items: [
+   { name: "pairs", sig: "fun <T> List<T>.pairs(): Sequence<Pair<T, T>>",
+     desc: "Every unordered pair (i < j). Antenna pairs, rectangle corners, hailstone intersections.",
+     code: `val biggest = reds.pairs().maxOf { (a, b) ->
+    (abs(a.x - b.x) + 1L) * (abs(a.y - b.y) + 1L)
+}`, tags: ["combinatorics"] },
+   { name: "combinations / permutations / powerSet", sig: "combinations(k)  permutations()  powerSet()  cartesianProduct()",
+     desc: "Brute force small search spaces. Check the size first: 10 elements already give 3.6 million permutations.",
+     code: `(1..4).toList().permutations().count()        // 24
+buttons.powerSet().filter { pressAll(it) == target }.minOf { it.size }
+listOf(listOf('+', '*'), listOf('+', '*')).cartesianProduct()`, tags: ["combinatorics"] },
+   { name: "counts / add", sig: "fun <T> Iterable<T>.counts(): Map<T, Long>   MutableMap<K, Long>.add(key, delta)",
+     desc: "Simulate quantities instead of objects. The trick behind “the list doubles every blink” and lanternfish puzzles.",
+     code: `var stones = input.longs.counts()
+repeat(75) {
+    val next = mutableMapOf<Long, Long>()
+    for ((s, n) in stones) for (t in blink(s)) next.add(t, n)
+    stones = next
+}
+stones.values.sum()`, tags: ["counting"] },
+   { name: "transpose / rotate / product", sig: "List<List<T>>.transpose()  List<T>.rotate(n)  Iterable<Int>.product()",
+     desc: "Read columns as rows, cycle a list, multiply everything (as Long).",
+     code: `val (left, right) = input.intLines.transpose()
+listOf(1, 2, 3).rotate(1)     // [2, 3, 1]
+sizes.sortedDescending().take(3).product()`, tags: ["lists"] },
+   { name: "splitWhen / without / indicesOf", sig: "splitWhen(pred)  without(index)  indicesOf(value)",
+     desc: "Small list utilities. without(i) is perfect for “remove one level and check again”.",
+     code: `val safe = reports.count { r -> r.indices.any { isSafe(r.without(it)) } }`, tags: ["lists"] },
+ ]},
+ { id: "memo", title: "Memoization", file: "lib/Memo.kt",
+   blurb: "Part 2 usually turns a recursive count into an exponential one. Memoize the recursion.",
+   items: [
+   { name: "memoize", sig: "fun <K, V> memoize(fn: Memo<K, V>.(K) -> V): Memo<K, V>",
+     desc: "Recursive memo. Inside the lambda, this(key) calls the memoized function. Keys must be data classes, Pairs, Triples or Lists, never arrays.",
+     code: `val ways = memoize<String, Long> { rest ->
+    if (rest.isEmpty()) 1
+    else towels.filter { rest.startsWith(it) }.sumOf { this(rest.removePrefix(it)) }
+}
+designs.sumOf { ways(it) }`, tags: ["dp"] },
+   { name: "memoized", sig: "fun <K, V> ((K) -> V).memoized(): (K) -> V",
+     desc: "Cache a plain, non-recursive function.",
+     code: `val cost = { s: String -> expensive(s) }.memoized()`, tags: ["dp"] },
+ ]},
+ { id: "ranges", title: "Ranges", file: "lib/Ranges.kt",
+   blurb: "When the numbers are in the billions, work on intervals instead of individual values.",
+   items: [
+   { name: "merge", sig: "fun Iterable<LongRange>.merge(): List<LongRange>",
+     desc: "Merge overlapping and touching ranges into a sorted, disjoint list. Then sum sizes to count covered values.",
+     code: `val fresh = rangeLines.map { it.toLongRange() }.merge()
+fresh.sumOf { it.size }   // how many IDs are fresh`, tags: ["intervals"] },
+   { name: "overlaps / intersect / contains / minus", sig: "a overlaps b   a intersect b   b in a   a - b",
+     desc: "Interval algebra. Subtracting gives 0–2 pieces, which is how you split ranges through a mapping table.",
+     code: `(1L..9L) - (3L..5L)        // [1..2, 6..9]
+(2..8) overlaps (8..10)     // true
+(3..5) in (1..9)            // true`, tags: ["intervals"] },
+   { name: "toLongRange / size / towards", sig: "\"3-7\".toLongRange()   LongRange.size   Int.towards(to)",
+     desc: "Parse a-b ranges, count values, and iterate in either direction (vent lines from 5 to 2).",
+     code: `"11-22".toLongRange().size   // 12
+for (x in 5 towards 2) print(x)   // 5432`, tags: ["intervals"] },
+ ]},
+ { id: "cycles", title: "Cycles & debugging", file: "lib/Cycles.kt · lib/Debug.kt",
+   blurb: "“Run it a billion times” always means the state repeats.",
+   items: [
+   { name: "stateAfter", sig: "fun <T> stateAfter(initial: T, steps: Long, next: (T) -> T): T",
+     desc: "Simulates until a state repeats, then jumps ahead. The state must have value equality: use a String, a List or a data class, not a mutable array.",
+     code: `val final = stateAfter(grid.render(), 1_000_000_000) { s ->
+    spinCycle(s.toCharGrid()).render()
+}
+load(final.toCharGrid())`, tags: ["simulation"] },
+   { name: "findCycle", sig: "fun <T> findCycle(initial, maxSteps, next): Pair<Int, Int>?",
+     desc: "Returns (where the cycle starts, its length) when you need those numbers yourself, e.g. to extrapolate a height.",
+     code: `val (start, length) = findCycle(state0) { it.next() }!!`, tags: ["simulation"] },
+   { name: "debug", sig: "fun <T> T.debug(label: String = \"\"): T",
+     desc: "Print and return the value, so you can drop it into a chain without restructuring.",
+     code: `input.lines.map { it.ints() }.debug("parsed").filter { isSafe(it) }.size`, tags: ["debug"] },
+ ]},
+];
+
+const PATTERNS = [
+ { cat: "Search", title: "Shortest path on a maze", signal: "“fewest steps”, a grid of # walls, S and E markers.",
+   use: ["bfs", "grid.walkable", "bfsPath"],
+   seen: [["2022 day 12", "Hill Climbing: BFS from the end with a climb rule"], ["2024 day 18", "RAM Run: BFS on a grid of fallen bytes"], ["2024 day 20", "Race Condition: BFS distances from start and end, then try shortcuts"]],
+   tip: "Run BFS once from the end when the question asks about many starts. Distances from both ends let you score every “cheat” in O(1).",
+   code: `val fromStart = bfs(start, open); val fromEnd = bfs(end, open)
+val best = fromStart.getValue(end)
+fromStart.keys.sumOf { a -> fromStart.keys.count { b ->
+    a.manhattan(b) <= 20 && fromStart.getValue(a) + a.manhattan(b) + fromEnd.getValue(b) <= best - 100 } }` },
+ { cat: "Search", title: "Weighted path with turning or movement rules", signal: "Costs that differ by move: turning costs 1000, “at most 3 blocks in a row”, “must move at least 4”.",
+   use: ["dijkstra", "Direction", "data class state"],
+   seen: [["2023 day 17", "Clumsy Crucible: state = position + direction + run length"], ["2024 day 16", "Reindeer Maze: turns cost 1000; part 2 counts tiles on all best paths"]],
+   tip: "The trick is the state, not the algorithm. Anything the rules depend on goes into the data class you search over. Part 2 of a maze often wants all best paths: use nodesOnAllShortestPaths().",
+   code: `data class S(val p: Point, val d: Direction, val run: Int)
+dijkstra(S(start, Direction.RIGHT, 0), { it.p == end && it.run >= 4 }) { s -> moves(s) }` },
+ { cat: "Search", title: "Regions, islands, flood fill", signal: "“regions of the same plant”, “groups”, “how many separate …”, area and perimeter.",
+   use: ["connectedComponents", "reachable", "neighbors4"],
+   seen: [["2024 day 12", "Garden Groups: area × perimeter, then number of sides"], ["2022 day 18", "Boiling Boulders: flood fill the outside air in 3D"], ["2024 day 10", "Hoof It: reachable 9s from each trailhead"]],
+   tip: "Perimeter = sides of each cell that face a different region. Number of straight sides = number of corners, which is easier to count.",
+   code: `fun perimeter(r: Set<Point>) = r.sumOf { p -> p.neighbors4().count { it !in r } }` },
+ { cat: "Counting", title: "Exploding counts: memoize the recursion", signal: "“how many ways”, “how many arrangements”, part 2 multiplies the input by 5 or asks for 25 levels deep.",
+   use: ["memoize", "countPaths"],
+   seen: [["2023 day 12", "Hot Springs: count arrangements, part 2 unfolds the row ×5"], ["2024 day 19", "Linen Layout: number of ways to build each design"], ["2024 day 21", "Keypad Conundrum: memo on (move sequence, depth)"], ["2025 day 11", "Count paths through a device graph, part 2 via required nodes"]],
+   tip: "Write the naive recursion first, check it on the example, then wrap it in memoize. Make the key a small immutable value: a String suffix, an index pair, a data class.",
+   code: `val count = memoize<Pair<Int, Int>, Long> { (i, group) -> /* recurse with this(...) */ 0 }` },
+ { cat: "Counting", title: "Simulate quantities, not objects", signal: "Things that split or double each step; the list would grow past memory (lanternfish, stones that split).",
+   use: ["counts", "add"],
+   seen: [["2021 day 6", "Lanternfish: count fish per timer value"], ["2024 day 11", "Plutonian Pebbles: count stones per engraved number"], ["2025 day 7", "Count tachyon beam timelines per column"]],
+   tip: "If objects with the same value behave identically, keep a Map<value, count>. Each step becomes proportional to the number of distinct values.",
+   code: `var state = input.longs.counts()
+repeat(steps) { state = buildMap<Long, Long> { state.forEach { (v, n) -> step(v).forEach { merge(it, n, Long::plus) } } } }` },
+ { cat: "Cycles", title: "A billion iterations", signal: "“after 1000000000 cycles”, tetris-like stacking for a trillion rocks.",
+   use: ["stateAfter", "findCycle"],
+   seen: [["2023 day 14", "Parabolic Reflector Dish: spin cycle the rocks 10⁹ times"], ["2022 day 17", "Pyroclastic Flow: rock tower height after 10¹² rocks"]],
+   tip: "Represent the state as something with value equality (grid.render() is a cheap choice). For towers, the state is the top rows plus the rock and jet indices, and you extrapolate the height.",
+   code: `stateAfter(grid.render(), 1_000_000_000) { spin(it) }` },
+ { cat: "Cycles", title: "Independent loops that must line up", signal: "Several walkers or signals, each periodic; “when are all of them at an end at the same time?”",
+   use: ["lcm", "crt"],
+   seen: [["2023 day 8", "Haunted Wasteland: lcm of each ghost's loop length"], ["2020 day 13", "Shuttle Search: CRT on bus offsets"], ["2023 day 20", "Pulse Propagation: lcm of the feeding counters"]],
+   tip: "Print when each walker first reaches its target. AoC inputs are usually built so each loop is clean, and the answer is just their lcm.",
+   code: `starts.map { cycleLength(it).toLong() }.lcm()` },
+ { cat: "Numbers", title: "Huge numbers: keep them bounded", signal: "Worry levels multiplied every round; values that would overflow Long.",
+   use: ["lcm", "pmod", "mulMod"],
+   seen: [["2022 day 11", "Monkey in the Middle: reduce worry modulo the product of all divisors"]],
+   tip: "If you only ever test divisibility, work modulo the lcm of all divisors. Use Long everywhere and Math.multiplyExact when you suspect overflow.",
+   code: `val mod = monkeys.map { it.divisor.toLong() }.lcm()
+worry = (worry * factor) % mod` },
+ { cat: "Numbers", title: "Intervals too big to enumerate", signal: "Ranges of IDs or seeds in the billions; mapping tables that shift ranges.",
+   use: ["merge", "minus", "intersect", "toLongRange"],
+   seen: [["2023 day 5", "If You Give A Seed A Fertilizer: push whole ranges through the maps"], ["2022 day 15", "Beacon Exclusion Zone: merge covered intervals per row"], ["2025 day 5", "Merge fresh ingredient ID ranges and sum their sizes"]],
+   tip: "Never expand a range into a list. Split it with intersect and minus at each mapping step, and merge at the end.",
+   code: `val covered = ranges.merge().sumOf { it.size }` },
+ { cat: "Numbers", title: "Two equations, two unknowns", signal: "Two buttons that move a claw by fixed amounts; part 2 adds 10000000000000 to the target.",
+   use: ["solveLinear2", "longs"],
+   seen: [["2024 day 13", "Claw Contraption: solve each machine with Cramer's rule"]],
+   tip: "When part 2 makes brute force impossible and the system has a unique solution, solve it exactly. Reject non-integer answers.",
+   code: `solveLinear2(ax, bx, px + 10_000_000_000_000, ay, by, py + 10_000_000_000_000)` },
+ { cat: "Geometry", title: "Area of a dug loop", signal: "Dig instructions R 6, D 5 … or a closed pipe loop; “how many cells are inside?”",
+   use: ["latticePointsInside", "shoelaceArea", "Direction.of"],
+   seen: [["2023 day 18", "Lavaduct Lagoon: part 2 has huge coordinates, so flood fill is out"], ["2023 day 10", "Pipe Maze: tiles enclosed by the loop"]],
+   tip: "Collect the corners only, not every cell. Shoelace + Pick's theorem works with coordinates in the millions.",
+   code: `latticePointsInside(corners, includeBoundary = false)  // interior only (pipe maze)` },
+ { cat: "Geometry", title: "Nearest pairs and clusters in 3D", signal: "Coordinates x,y,z; “connect the closest pairs”, circuits, clusters.",
+   use: ["Point3.parse", "distSq", "pairs", "connectedComponents"],
+   seen: [["2025 day 8", "Connect the closest junction-box pairs into circuits"]],
+   tip: "Sort pairs by squared distance (no sqrt). For repeated merging a union-find is fastest; the toolkit doesn't have one yet, so connectedComponents over the chosen edges works for one-off grouping.",
+   code: `val edges = boxes.pairs().sortedBy { (a, b) -> a.distSq(b) }.take(1000).toList()
+val adj = edges.flatMap { (a, b) -> listOf(a to b, b to a) }.groupBy({ it.first }, { it.second })
+connectedComponents(boxes) { adj[it].orEmpty() }.map { it.size }.sortedDescending().take(3).product()` },
+ { cat: "Simulation", title: "Walk the grid until you leave or loop", signal: "A guard that turns right at obstacles; “does it get stuck in a loop?”",
+   use: ["Direction", "turnRight", "getOrNull"],
+   seen: [["2024 day 6", "Guard Gallivant: then try an obstacle on each visited cell"], ["2023 day 16", "The Floor Will Be Lava: beams split on mirrors"]],
+   tip: "Loop detection = seeing the same (position, direction) twice. Only try new obstacles on cells the original path visited.",
+   code: `val seen = HashSet<Pair<Point, Direction>>()
+while (pos in grid) { if (!seen.add(pos to dir)) return true; /* step */ }` },
+ { cat: "Simulation", title: "Find the picture", signal: "Robots or particles moving with velocities; “when do they form a picture/message?”",
+   use: ["render", "bounds", "pmod"],
+   seen: [["2018 day 10", "The Stars Align: smallest bounding box spells letters"], ["2024 day 14", "Restroom Redoubt: the Christmas tree easter egg"]],
+   tip: "Look for the step where the bounding box is smallest, or where no two robots overlap, then print it with render().",
+   code: `val t = (0..10_403).minBy { s -> at(s).bounds().let { (a, b) -> (b.x - a.x).toLong() * (b.y - a.y) } }
+println(at(t).render())` },
+ { cat: "Parsing", title: "Two sections separated by a blank line", signal: "Rules on top, queries below; a map, then a list of moves.",
+   use: ["input.blocks", "splitPair", "ints"],
+   seen: [["2024 day 5", "Print Queue: ordering rules, then updates"], ["2024 day 15", "Warehouse Woes: map, then moves"], ["2025 day 5", "Fresh ID ranges, then IDs to check"]],
+   tip: "Destructure input.blocks straight away. Moves split across lines? join them: moves.joinToString(\"\").",
+   code: `val (map, moves) = input.blocks
+val grid = map.toCharGrid(); val dirs = moves.joinToString("").map(Direction::of)` },
+];
+
+const STEPS = [
+ ["Scaffold the day", "At 06:00 Warsaw time (midnight US Eastern) the puzzle unlocks. One command creates the solution file and two empty input files.", "./gradlew newDay        # today, or -Pday=5"],
+ ["Paste the inputs", "Copy the example from the puzzle into inputs/dayNN_example.txt and your personal input from the site into inputs/dayNN.txt.", "inputs/day05_example.txt   inputs/day05.txt"],
+ ["Make the example match", "Run part 1 on the example from the gutter in IntelliJ (the template's main has example = true) or from the terminal, and compare with the answer in the puzzle text.", "./gradlew run -Pday=5 -Pexample -Ppart=1"],
+ ["Run the real input", "Flip example to false in main, or drop -Pexample in the terminal, and submit.", "./gradlew run -Pday=5 -Ppart=1"],
+ ["Part 2", "Same loop. If part 2 is slow, it is almost always asking for a trick from the Puzzle patterns tab, not a faster computer.", "./gradlew run -Pday=5 -Pexample -Ppart=2"],
+];
+
+const CMDS = [
+ ["./gradlew newDay -Pday=5", "Create Day05.kt plus empty inputs/day05_example.txt and inputs/day05.txt. Never overwrites. Without -Pday it uses today's date in December."],
+ ["./gradlew run -Pday=5", "Both parts on the real input, with timings."],
+ ["./gradlew run -Pday=5 -Pexample", "Both parts on the example input."],
+ ["./gradlew run -Pday=5 -Ppart=2", "Only one part. Combines with -Pexample."],
+ ["./gradlew run -Pall", "Every day that exists so far."],
+];
+
+const TIPS = [
+ ["Default to Long", "Answers overflow Int surprisingly often, especially in part 2. Use input.longs and return Long; run prints any type."],
+ ["ints() vs uints()", "ints() reads 3-7 as [3, -7]. For ranges and dates use uints() or toLongRange()."],
+ ["y grows downwards", "Point(0, -1) is UP, matching line order in the input. Don't flip it, and use Direction instead of raw deltas to avoid sign mistakes."],
+ ["Read part 2 into part 1", "Part 1 usually hints at what part 2 scales: more iterations, larger grid, unfolded input. If part 1 is a simulation, keep the state compact so a cycle check is easy later."],
+ ["Deep recursion", "Memoized recursion can overflow the JVM stack on long inputs. Run the work on a thread with a bigger stack:",
+  "fun main() = Thread(null, { Day05.run() }, \"aoc\", 1L shl 28).apply { start() }.join()"],
+ ["Mutable state in keys", "HashMap keys and stateAfter states must not change after insertion. Use data classes, Strings and Lists, never arrays or a Grid you keep mutating."],
+ ["Print the grid", "When a grid simulation goes wrong, println(grid.render()) after each step on the example is the fastest debugger."],
+ ["Inputs are personal", "Real inputs are git-ignored on purpose; AoC asks people not to publish them. Example files are fine to commit."],
+ ["12 days, not 25", "Since 2025, Advent of Code has 12 puzzles. The scaffolder accepts any day 1–25, so it works either way."],
+];
+
+/* ---------------- tiny Kotlin highlighter ---------------- */
+const KW = new Set("val var fun if else when for while do in is return true false null object class data enum private override import package by repeat it this break continue lazy".split(" "));
+function esc(s) { return s.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c])); }
+function hl(src) {
+  const re = /(\/\/[^\n]*)|("""[\s\S]*?"""|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\])')|(\b\d[\d_]*L?\b)|(\b[A-Za-z_][A-Za-z0-9_]*\b)(\s*\()?|(`[^`]+`)/g;
+  let out = "", last = 0, m;
+  while ((m = re.exec(src))) {
+    out += esc(src.slice(last, m.index));
+    if (m[1]) out += `<span class="c">${esc(m[1])}</span>`;
+    else if (m[2]) out += `<span class="s">${esc(m[2])}</span>`;
+    else if (m[3]) out += `<span class="n">${m[3]}</span>`;
+    else if (m[4]) {
+      const w = m[4];
+      if (KW.has(w)) out += `<span class="k">${w}</span>`;
+      else if (m[5]) out += `<span class="f">${w}</span>`;
+      else out += w;
+      if (m[5]) out += esc(m[5]);
+    } else if (m[6]) out += `<span class="f">${esc(m[6])}</span>`;
+    last = re.lastIndex;
+  }
+  return out + esc(src.slice(last));
+}
+function codeBlock(src) {
+  const wrap = document.createElement("div");
+  wrap.className = "code";
+  wrap.innerHTML = `<pre><code>${hl(src)}</code></pre><button class="copy" type="button">Copy</button>`;
+  const btn = wrap.querySelector(".copy");
+  btn.addEventListener("click", () => {
+    const done = () => { btn.textContent = "Copied"; setTimeout(() => btn.textContent = "Copy", 1200); };
+    const fallback = () => { const r = document.createRange(); r.selectNodeContents(wrap.querySelector("pre")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); btn.textContent = "Selected"; };
+    try { navigator.clipboard.writeText(src).then(done, fallback); } catch (e) { fallback(); }
+  });
+  return wrap;
+}
+
+/* ---------------- state ---------------- */
+let query = "";
+let railFilter = "all";
+let patFilter = "All";
+function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+railFilter = load("aoc-rail") || "all";
+const matches = (...fields) => !query || fields.join(" ").toLowerCase().includes(query);
+
+/* ---------------- helpers view ---------------- */
+function renderRail() {
+  const rail = document.getElementById("rail");
+  rail.innerHTML = "";
+  const total = GROUPS.reduce((n, g) => n + g.items.filter(i => matches(i.name, i.sig, i.desc, i.tags.join(" "), g.title)).length, 0);
+  const mk = (id, label, count, file) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.setAttribute("aria-pressed", String(railFilter === id));
+    b.innerHTML = `<span>${label}${file ? `<span class="file">${file}</span>` : ""}</span><span class="count">${count}</span>`;
+    b.onclick = () => { railFilter = id; store("aoc-rail", id); renderHelpers(); };
+    rail.append(b);
+  };
+  mk("all", "All helpers", total);
+  GROUPS.forEach(g => mk(g.id, g.title, g.items.filter(i => matches(i.name, i.sig, i.desc, i.tags.join(" "), g.title)).length, g.file));
+}
+function renderHelpers() {
+  renderRail();
+  const host = document.getElementById("groups");
+  host.innerHTML = "";
+  let shown = 0;
+  GROUPS.filter(g => railFilter === "all" || g.id === railFilter).forEach(g => {
+    const items = g.items.filter(i => matches(i.name, i.sig, i.desc, i.tags.join(" "), g.title));
+    if (!items.length) return;
+    const sec = document.createElement("section");
+    sec.className = "group";
+    sec.innerHTML = `<h2>${g.title} <code>${g.file}</code></h2><p>${g.blurb}</p>`;
+    const cards = document.createElement("div"); cards.className = "cards";
+    items.forEach(i => {
+      shown++;
+      const c = document.createElement("article"); c.className = "card";
+      c.innerHTML = `<h3>${esc(i.name)}</h3><div class="sig">${esc(i.sig)}</div><p>${esc(i.desc)}</p>`;
+      c.append(codeBlock(i.code));
+      const t = document.createElement("div"); t.className = "tags";
+      t.innerHTML = i.tags.map(x => `<span class="tag">${x}</span>`).join("");
+      c.append(t);
+      cards.append(c);
+    });
+    sec.append(cards); host.append(sec);
+  });
+  if (!shown) host.innerHTML = `<p class="empty">No helper matches “${esc(query)}”. Try a broader word, or check the Puzzle patterns tab.</p>`;
+}
+
+/* ---------------- patterns view ---------------- */
+function renderPatterns() {
+  const cats = ["All", ...new Set(PATTERNS.map(p => p.cat))];
+  const chips = document.getElementById("pchips");
+  chips.innerHTML = "";
+  cats.forEach(c => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = c; b.setAttribute("aria-pressed", String(patFilter === c));
+    b.onclick = () => { patFilter = c; renderPatterns(); };
+    chips.append(b);
+  });
+  const host = document.getElementById("patterns");
+  host.innerHTML = "";
+  const list = PATTERNS.filter(p => (patFilter === "All" || p.cat === patFilter) &&
+    matches(p.title, p.signal, p.use.join(" "), p.tip, p.seen.flat().join(" "), p.cat));
+  list.forEach(p => {
+    const el = document.createElement("article"); el.className = "pattern";
+    el.innerHTML = `<h3>${esc(p.title)}</h3>
+      <div class="signal"><span class="label">Signal</span>${esc(p.signal)}</div>
+      <div><span class="label">Reach for</span><div class="use">${p.use.map(u => `<code>${esc(u)}</code>`).join("")}</div></div>
+      <div class="seen"><span class="label">Seen in</span>${p.seen.map(([d, t]) => `<div><b>${d}</b> · ${esc(t)}</div>`).join("")}</div>
+      <p style="margin:0">${esc(p.tip)}</p>`;
+    const det = document.createElement("details"); det.className = "more";
+    det.innerHTML = `<summary>Sketch</summary>`;
+    det.append(codeBlock(p.code));
+    el.append(det);
+    host.append(el);
+  });
+  if (!list.length) host.innerHTML = `<p class="empty">No pattern matches “${esc(query)}”.</p>`;
+}
+
+/* ---------------- workflow view ---------------- */
+function renderWorkflow() {
+  const steps = document.getElementById("steps");
+  STEPS.forEach(([t, d, cmd], i) => {
+    const s = document.createElement("div"); s.className = "step";
+    s.innerHTML = `<div class="num">${i + 1}</div><div style="min-width:0"><h3>${t}</h3><p>${esc(d)}</p></div>`;
+    s.lastChild.append(codeBlock(cmd));
+    steps.append(s);
+  });
+  document.getElementById("cmds").innerHTML = `<thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody>` +
+    CMDS.map(([c, d]) => `<tr><td><code>${esc(c)}</code></td><td>${esc(d)}</td></tr>`).join("") + `</tbody>`;
+  const tips = document.getElementById("tips");
+  TIPS.forEach(([t, d, code]) => {
+    const el = document.createElement("div"); el.className = "tip";
+    el.innerHTML = `<h3>${t}</h3><p>${esc(d)}</p>`;
+    if (code) el.append(codeBlock(code));
+    tips.append(el);
+  });
+}
+
+/* ---------------- routing + search ---------------- */
+const VIEWS = ["helpers", "patterns", "workflow"];
+function show() {
+  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "helpers";
+  document.querySelectorAll("[data-view-panel]").forEach(p => p.hidden = p.dataset.viewPanel !== v);
+  document.querySelectorAll("nav.tabs a").forEach(a => { if (a.dataset.view === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+}
+window.addEventListener("hashchange", show);
+document.getElementById("q").addEventListener("input", e => {
+  query = e.target.value.trim().toLowerCase();
+  renderHelpers(); renderPatterns();
+  if (query && location.hash === "#workflow") location.hash = "#helpers";
+});
+renderHelpers(); renderPatterns(); renderWorkflow(); show();
+</script>
+
+</html>
