@@ -1,7 +1,6 @@
 package day07
 
 import aoc.*
-import aoc.lib.*
 
 enum class NodeType {
     AT, FROM, BETWEEN
@@ -84,17 +83,11 @@ object Day07 : Day(7) {
     }
 
     override fun part2(input: Input): Any? {
-        val nodes: MutableMap<String, Node> = mutableMapOf()
-        input.lines.forEach { line ->
-            val n = Node(line)
-            if (nodes[n.name] != null) {
-                println("Duplicate node ${n.name}")
-            }
-            nodes[n.name] = n
-            n
-        }
-        return  nodes["HNJ"]?.resolve(nodes)
+        val nodes = input.lines.map { Node(it) }
+
+        TODO() // z3 + python
     }
+
 }
 
-fun main() = Day07.run(example = false, part = 1)
+fun main() = Day07.run(example = false, part = 2)
