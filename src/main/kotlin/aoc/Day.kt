@@ -38,6 +38,9 @@ abstract class Day(val day: Int, val title: String = "") {
             println("  Part $part: ${value ?: "(null)"}   [$time]")
         } catch (e: NotImplementedError) {
             println("  Part $part: not implemented yet")
+        } catch (e: Throwable) {
+            println("  Part $part: FAILED")
+            e.printStackTrace(System.out)
         }
     }
 }
